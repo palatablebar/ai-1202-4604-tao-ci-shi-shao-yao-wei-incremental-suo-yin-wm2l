@@ -66,6 +66,11 @@ def build_kln_parser() -> argparse.ArgumentParser:
     p_query.add_argument("--layer", default="", help="互斥实验层名")
     p_query.add_argument("--history", action="append", default=[], help="多轮会话历史上下文（可多次传入）")
     p_query.add_argument("--export-receipt", default=None, help="原子导出回执 JSON 文件路径")
+    p_query.add_argument(
+        "--urgent",
+        action="store_true",
+        help="急单标志：仅当同气氛窑位供给耗尽时，才放宽到中性焰试釉小窑（标明代用并降权）",
+    )
 
     p_dirty = sub.add_parser("demo-dirty", help="演练脏查询退化、零结果轨迹与坏行隔离暂存")
     p_dirty.add_argument("--bundle", default=None, help="脏数据演练包 JSON 路径")
@@ -153,6 +158,7 @@ def run_kln_cli(argv: Optional[Sequence[str]] = None) -> int:
                 layer=ns.layer,
                 history=ns.history or None,
                 export_receipt_path=export_path,
+                urgent=bool(ns.urgent),
             )
             _print_kln_json(out)
             return 0

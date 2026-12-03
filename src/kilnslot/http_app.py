@@ -138,6 +138,7 @@ class KilnBayRequestHandler(BaseHTTPRequestHandler):
             user_id = qs.get("user_id", [""])[0] or None
             subject_id = qs.get("subject_id", [""])[0]
             layer = qs.get("layer", [""])[0]
+            urgent = qs.get("urgent", ["false"])[0].lower() in ("1", "true", "yes", "on")
             try:
                 limit = max(1, min(20, int(qs.get("limit", ["5"])[0])))
             except ValueError:
@@ -150,6 +151,7 @@ class KilnBayRequestHandler(BaseHTTPRequestHandler):
                 user_id=user_id,
                 subject_id=subject_id,
                 layer=layer,
+                urgent=urgent,
             )
             self._send_kln_json(HTTPStatus.OK, result)
             return
@@ -192,6 +194,7 @@ class KilnBayRequestHandler(BaseHTTPRequestHandler):
                     subject_id=str(body.get("subject_id", "")),
                     layer=str(body.get("layer", "")),
                     history=hist_list,
+                    urgent=bool(body.get("urgent", False)),
                 )
                 self._send_kln_json(HTTPStatus.OK, res)
                 return

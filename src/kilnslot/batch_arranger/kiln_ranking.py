@@ -7,6 +7,9 @@ from kilnslot.slot_locator.contracts import KilnBayRecallHit
 from kilnslot.thermo_readings.contracts import KilnBayResolvedSignal
 from kilnslot.batch_arranger.contracts import KilnBayRankedEntry
 
+# 代用窑位（中性焰试釉小窑）在最终排序分上的额外降权，确保其永远排在同气氛窑位之后。
+KLN_SUBSTITUTE_RANK_PENALTY = 0.35
+
 
 def kln_stable_softmax(kln_logits: Sequence[float], kln_temp: float = 1.0) -> List[float]:
     if not kln_logits:
@@ -33,12 +36,17 @@ def kln_select_entries(
         kln_sig = kln_smap[kln_hit.kiln_id]
         kln_tp = kln_hit.kln_tier * 0.25
         kln_val = (kln_hit.kln_rrf * 32.0) + (kiln_slot.kln_base_score * 1.2) + max(-0.4, min(0.4, kln_sig.kln_zscore * 0.15)) - kln_tp
+        if kln_hit.kln_substitute:
+            kln_val *= KLN_SUBSTITUTE_RANK_PENALTY
         kln_sc.append((kln_val, kiln_slot, kln_hit, kln_sig))
     kln_sc.sort(key=lambda r: (-r[0], r[1].kiln_id))
     kln_prs = kln_stable_softmax([r[0] for r in kln_sc], kln_temp=1.0)
     kln_res: List[KilnBayRankedEntry] = []
     for kln_idx, (kln_val, kiln_slot, kln_hit, kln_sig) in enumerate(kln_sc[:kln_limit]):
-        kln_rsn = "KLN_RELAXED_RANKED" if kln_hit.kln_tier > 0 else "KLN_DIRECT_RANKED"
+        if kln_hit.kln_substitute:
+            kln_rsn = "KLN_NEUTRAL_TRIAL_GLAZE_SUBSTITUTE_DOWNWEIGHTED"
+        else:
+            kln_rsn = "KLN_RELAXED_RANKED" if kln_hit.kln_tier > 0 else "KLN_DIRECT_RANKED"
         kln_res.append(
             KilnBayRankedEntry(
                 kiln_id=kiln_slot.kiln_id,
@@ -50,6 +58,9 @@ def kln_select_entries(
                 kln_sig_src=kln_sig.kln_src_kind,
                 kln_fb_reason=kln_sig.kln_fb_reason,
                 kln_dec_reason=kln_rsn,
+                kln_substitute=kln_hit.kln_substitute,
+                kln_substitution_kind=kln_hit.kln_supply_tier,
+                kln_requested_zone=kln_hit.kln_requested_zone,
             )
         )
     return kln_res

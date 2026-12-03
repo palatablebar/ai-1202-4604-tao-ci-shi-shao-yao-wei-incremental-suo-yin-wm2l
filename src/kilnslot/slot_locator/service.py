@@ -16,6 +16,7 @@ class KilnBayRecallService:
         kln_tzone: str = "",
         kln_bscale: float = 1.0,
         kln_sscale: float = 1.0,
+        kln_urgent: bool = False,
     ) -> KilnBayRecallResult:
         kln_vset = set(kln_vis.kln_visible_ids)
         kln_vitems = [it for it in kiln_slots if it.kiln_id in kln_vset]
@@ -27,4 +28,5 @@ class KilnBayRecallService:
             kln_mreason=kln_vis.kln_mask_reason,
             kln_bscale=kln_bscale,
             kln_sscale=kln_sscale,
+            kln_urgent=kln_urgent,
         )

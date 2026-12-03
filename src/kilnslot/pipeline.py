@@ -58,6 +58,7 @@ class KilnSchedulePipeline:
         layer: str = "",
         history: Optional[Sequence[str]] = None,
         export_receipt_path: Optional[Path] = None,
+        urgent: bool = False,
     ) -> Dict[str, Any]:
         """执行从词典解析、禁售过滤、双路召回、双时点遥测到重排与回执签发的完整链路。"""
         with self.kln_lock:
@@ -78,6 +79,7 @@ class KilnSchedulePipeline:
                 items,
                 visibility,
                 zone,
+                kln_urgent=urgent,
             )
             bundle = self.kln_telemetry.resolve_kln_bundle(items, at)
             plan = self.kln_ranker.rank_kln_candidates(
@@ -102,6 +104,7 @@ class KilnSchedulePipeline:
             return {
                 "service": "kilnslot",
                 "evaluated_at": at,
+                "urgent": bool(urgent),
                 "outcome_code": plan_data["outcome_code"],
                 "available_kilns": plan_data["available_kilns"],
                 "quota_allocation": plan_data["quota_allocation"],

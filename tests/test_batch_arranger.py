@@ -85,6 +85,56 @@ class TestKilnBayRanker(unittest.TestCase):
         self.assertLessEqual(len(plan.kln_entries), 2)
         self.assertTrue(all(0.0 <= e.kln_prob <= 1.0 for e in plan.kln_entries))
 
+    def _block_zone(self, zone: str) -> None:
+        for it in self.cat.list_kln_items():
+            if it.atmosphere_type == zone:
+                self.rest.set_kln_restriction(
+                    {
+                        "item_id": it.kiln_id,
+                        "reason": "KLN_ZONE_HOLD",
+                        "win_start": "2026-01-01T00:00:00Z",
+                        "win_end": "2027-01-01T00:00:00Z",
+                        "suspended": True,
+                    },
+                    "2026-12-02T10:00:00Z",
+                )
+
+    def test_neutral_substitute_marked_and_downweighted(self) -> None:
+        """急单代用的中性焰试釉窑在排序结果中显式标明代用并使用降权决策理由。"""
+        self._block_zone("还原焰")
+        items = self.cat.list_kln_items()
+        parsed = self.lex.parse_kln_request("试釉 高温 快速升降温", "2026-12-02T10:00:00Z")
+        vis = self.rest.evaluate_kln_items(items, "2026-12-02T10:00:00Z", None)
+        rec = self.recall.retrieve_kln_candidates(parsed, items, vis, "还原焰", kln_urgent=True)
+        bundle = self.tel.resolve_kln_bundle(items, "2026-12-02T10:00:00Z")
+        plan = self.svc.rank_kln_candidates(rec, items, bundle, 5, "subj-sub", "layer_a", "2026-12-02T10:00:00Z")
+        self.assertEqual(plan.kln_outcome_code, "KLN_NEUTRAL_TRIAL_GLAZE")
+        self.assertTrue(plan.kln_entries)
+        for e in plan.kln_entries:
+            self.assertTrue(e.kln_substitute)
+            self.assertEqual(e.atmosphere_type, "中性焰")
+            self.assertEqual(e.kln_requested_zone, "还原焰")
+            self.assertEqual(e.kln_substitution_kind, "neutral_trial_glaze")
+            self.assertEqual(e.kln_dec_reason, "KLN_NEUTRAL_TRIAL_GLAZE_SUBSTITUTE_DOWNWEIGHTED")
+
+    def test_substitute_downweighted_below_equivalent_direct_entry(self) -> None:
+        """同一中性焰窑位走代用降权路径的最终分，应低于其作为直接命中时的最终分。"""
+        items = self.cat.list_kln_items()
+        at = "2026-12-02T10:00:00Z"
+        bundle = self.tel.resolve_kln_bundle(items, at)
+        parsed = self.lex.parse_kln_request("试釉 高温 快速升降温", at)
+        vis = self.rest.evaluate_kln_items(items, at, None)
+        direct_rec = self.recall.retrieve_kln_candidates(parsed, items, vis, "中性焰", kln_urgent=False)
+        direct_plan = self.svc.rank_kln_candidates(direct_rec, items, bundle, 5, "s", "l", at)
+        direct_score = next(e.kln_score for e in direct_plan.kln_entries if e.kiln_id == "KLN-403")
+
+        self._block_zone("还原焰")
+        vis2 = self.rest.evaluate_kln_items(items, at, None)
+        sub_rec = self.recall.retrieve_kln_candidates(parsed, items, vis2, "还原焰", kln_urgent=True)
+        sub_plan = self.svc.rank_kln_candidates(sub_rec, items, bundle, 5, "s", "l", at)
+        sub_score = next(e.kln_score for e in sub_plan.kln_entries if e.kiln_id == "KLN-403")
+        self.assertLess(sub_score, direct_score)
+
 
 if __name__ == "__main__":
     unittest.main()

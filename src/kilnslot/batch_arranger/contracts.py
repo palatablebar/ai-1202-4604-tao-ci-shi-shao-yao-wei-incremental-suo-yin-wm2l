@@ -19,6 +19,9 @@ class KilnBayRankedEntry:
     kln_qstart: int = -1
     kln_qend: int = -1
     kln_members: Tuple[str, ...] = field(default_factory=tuple)
+    kln_substitute: bool = False
+    kln_substitution_kind: str = ""
+    kln_requested_zone: str = ""
 
     def serialize_kln_entry(self) -> Dict[str, Any]:
         kln_out: Dict[str, Any] = {
@@ -35,6 +38,9 @@ class KilnBayRankedEntry:
             },
             "decision_reason": self.kln_dec_reason,
             "ood_rejected": self.kln_ood,
+            "substitute": self.kln_substitute,
+            "substitution_kind": self.kln_substitution_kind,
+            "requested_atmosphere": self.kln_requested_zone,
         }
         if self.kln_exp_arm:
             kln_out["assigned_arm"] = self.kln_exp_arm

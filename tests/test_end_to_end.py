@@ -188,6 +188,100 @@ class TestKilnBayEndToEnd(unittest.TestCase):
         st400, _ = self._http("POST", "/api/v1/catalog/stage", {"batch_id": "bad", "rows": "not-a-list"})
         self.assertEqual(st400, 400)
 
+    def test_no_premature_relaxation_keeps_original_atmosphere(self) -> None:
+        """同气氛仍有可约窑位时，文本不命中也不得把订单引去改烧别的气氛。"""
+        st, qr = self._http(
+            "POST",
+            "/api/v1/kilns",
+            {"text": "烤花 彩瓷 釉上彩", "at": "2026-12-02T10:00:00Z", "zone": "还原焰"},
+        )
+        self.assertEqual(st, 200)
+        self.assertTrue(qr["available_kilns"])
+        self.assertTrue({e["atmosphere_type"] for e in qr["available_kilns"]} <= {"还原焰"})
+        self.assertNotIn("KLN-402", {e["kiln_id"] for e in qr["available_kilns"]})
+        self.assertTrue(all(not e["substitute"] for e in qr["available_kilns"]))
+
+    def test_urgent_neutral_substitution_marked_and_non_urgent_refused(self) -> None:
+        """还原焰供给耗尽后：非急单不代用，急单才放宽到中性焰试釉小窑并标明降权。"""
+        at = "2026-12-02T10:00:00Z"
+        for kiln_id in ("KLN-401", "KLN-405"):
+            self._http(
+                "POST",
+                "/api/v1/restrictions",
+                {
+                    "item_id": kiln_id,
+                    "reason": "KLN_ZONE_HOLD",
+                    "win_start": "2026-01-01T00:00:00Z",
+                    "win_end": "2027-01-01T00:00:00Z",
+                    "suspended": True,
+                    "at": at,
+                },
+            )
+
+        st_calm, calm = self._http(
+            "POST",
+            "/api/v1/kilns",
+            {"text": "青瓷高火炉 试釉", "at": at, "zone": "还原焰", "urgent": False},
+        )
+        self.assertEqual(st_calm, 200)
+        self.assertEqual(calm["outcome_code"], "KLN_NEUTRAL_TRIAL_AVAILABLE_NOT_URGENT")
+        self.assertEqual(calm["available_kilns"], [])
+
+        st_urg, urg = self._http(
+            "POST",
+            "/api/v1/kilns",
+            {"text": "青瓷高火炉 试釉", "at": at, "zone": "还原焰", "urgent": True},
+        )
+        self.assertEqual(st_urg, 200)
+        self.assertEqual(urg["outcome_code"], "KLN_NEUTRAL_TRIAL_GLAZE")
+        self.assertTrue(urg["available_kilns"])
+        for e in urg["available_kilns"]:
+            self.assertTrue(e["substitute"])
+            self.assertEqual(e["atmosphere_type"], "中性焰")
+            self.assertEqual(e["requested_atmosphere"], "还原焰")
+            self.assertEqual(e["decision_reason"], "KLN_NEUTRAL_TRIAL_GLAZE_SUBSTITUTE_DOWNWEIGHTED")
+        self.assertNotIn("KLN-404", {e["kiln_id"] for e in urg["available_kilns"]})
+
+    def test_stale_receipt_blocked_after_restriction_and_restore(self) -> None:
+        """停炉变更与排期回滚都会推进世代，旧回执核验/反馈一律拦截。"""
+        at = "2026-12-02T10:00:00Z"
+        st, qr = self._http("POST", "/api/v1/kilns", {"text": "青瓷高火炉 试烧", "at": at, "zone": "还原焰"})
+        rid = qr["receipt"]["receipt_id"]
+
+        self._http(
+            "POST",
+            "/api/v1/restrictions",
+            {
+                "item_id": "KLN-401",
+                "reason": "KLN_HOLD_AFTER_ISSUE",
+                "win_start": "2026-01-01T00:00:00Z",
+                "win_end": "2027-01-01T00:00:00Z",
+                "suspended": True,
+                "at": at,
+            },
+        )
+        st_chk, chk = self._http("GET", f"/api/v1/receipts/{rid}")
+        self.assertEqual(st_chk, 409)
+        self.assertFalse(chk["valid"])
+        self.assertIn("restriction", chk["mismatched_slots"])
+        st_fb, fb = self._http("POST", f"/api/v1/receipts/{rid}/feedback", {"note": "late", "at": at})
+        self.assertEqual(st_fb, 409)
+        self.assertFalse(fb["check"]["valid"])
+
+        rows = [{'item_id': 'KLN-406', 'title': '东窑区 1310度还原焰电窑位 夜间加开位', 'zone': '还原焰', 'code': 'EAST-R-NIGHT', 'tags': ['1310度还原焰电窑位', '青瓷', '夜烧', '试烧'], 'base_metric': 1310.0, 'base_score': 0.9, 'exposure_pos': 2, 'is_new': True, 'window_start': '2026-01-01T00:00:00Z', 'window_end': '2027-06-01T00:00:00Z'}]
+        self._http("POST", "/api/v1/catalog/stage", {"batch_id": "e2e-rb", "rows": rows, "at": at})
+        live = self.pipe.read_kln_status()["editions"]["catalog"]
+        self._http("POST", "/api/v1/catalog/publish", {"batch_id": "e2e-rb", "expected_generation": live, "at": at})
+        self._http("POST", "/api/v1/catalog/restore", {"target_generation": 1, "expected_generation": live + 1, "at": at})
+        st_chk2, chk2 = self._http("GET", f"/api/v1/receipts/{rid}")
+        self.assertEqual(st_chk2, 409)
+        self.assertIn("catalog", chk2["mismatched_slots"])
+
+        # 回滚到旧目录后，检修中的 KLN-404 仍不能入选
+        st_q, after = self._http("POST", "/api/v1/kilns", {"text": "青瓷高火炉 试烧", "at": at, "zone": "还原焰"})
+        self.assertEqual(st_q, 200)
+        self.assertNotIn("KLN-404", {e["kiln_id"] for e in after["available_kilns"]})
+
 
 if __name__ == "__main__":
     unittest.main()

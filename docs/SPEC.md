@@ -29,6 +29,10 @@
 - `GET /routes` → `200 OK`：返回全部已注册路由清单。
 - `GET /api/v1/editions` → `200 OK`：返回当前四维世代号与有效 Schema。
 - `GET|POST /api/v1/kilns` → `200 OK`：执行主查询，返回 `available_kilns`、词典解析、可见性决策、召回轨迹、遥测摘要及绑定世代的 `receipt`。
+  - 气氛分区（`zone`/`atmosphere_type`）检索遵循「同气氛供给优先」：同气氛仍有可见窑位时，即便文本相关性不命中也只在同气氛内兜底，**绝不跨到另一火焰气氛改烧**。
+  - 还原焰与氧化焰互斥、不能互代；仅当同气氛可见供给**耗尽**且请求带 `urgent=true`（急单）时，才放宽到**中性焰试釉小窑**，结果以 `substitute=true`、`substitution_kind=neutral_trial_glaze` 标明并在融合分与最终排序分上统一降权（系数 0.35）。
+  - 同气氛耗尽但非急单：返回 `KLN_NEUTRAL_TRIAL_AVAILABLE_NOT_URGENT` 且 `available_kilns` 为空，不主动改烧；急单代用返回 `KLN_NEUTRAL_TRIAL_GLAZE`（`relaxation_tier=1`）。
+  - 召回结果额外给出 `requested_atmosphere`、`same_atmosphere_visible_supply`、`neutral_substitute_supply` 与逐步 `relaxation_trace`，可观测放宽是否被触发。
 - `POST /api/v1/lexicon` → `200 OK` / `400 Bad Request`：写入或更新词典规则并递增 `lexicon` 世代。
 - `POST /api/v1/catalog/stage` → `200 OK`：校验待发布批次，合法行写入暂存表，非法行原样返回至 `rejected`。
 - `POST /api/v1/catalog/publish` → `200 OK` / `409 Conflict`：校验 `expected_generation` 乐观锁后签发新世代。
@@ -41,6 +45,6 @@
 
 - `python3 -m kilnslot init-db [--force]`：建表并幂等装载 `sample_data/baseline_seed.json`。
 - `python3 -m kilnslot status`：打印当前数据库状态与四维世代。
-- `python3 -m kilnslot find-kilns --query "..." [--at ...] [--zone ...]`：执行单次查询并输出结构化 JSON。
+- `python3 -m kilnslot find-kilns --query "..." [--at ...] [--zone ...] [--urgent]`：执行单次查询并输出结构化 JSON；`--urgent` 表示急单，仅在同气氛供给耗尽时允许中性焰试釉代用。
 - `python3 -m kilnslot demo-dirty`：一键演示脏查询退化、零结果轨迹与坏行隔离。
 - `python3 -m kilnslot stage / publish / restore / verify-receipt / feedback`：直接从终端验证目录发布、回滚与回执防漂移。
