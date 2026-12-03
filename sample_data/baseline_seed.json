@@ -1,0 +1,177 @@
+{
+  "service": "kilnslot",
+  "domain_label": "陶瓷共享电窑",
+  "seeded_at": "2026-12-01T00:00:00Z",
+  "lexicon": [
+    {
+      "rule_id": "K-01",
+      "source": "青瓷高火炉",
+      "canonical": "1310度还原焰电窑位",
+      "priority": 25,
+      "equiv_group": "kiln-celadon",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "K-02",
+      "source": "青瓷高火炉",
+      "canonical": "800度低温素烧窑",
+      "priority": 6,
+      "equiv_group": "kiln-bisque",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    },
+    {
+      "rule_id": "K-03",
+      "source": "釉上彩烤花位",
+      "canonical": "780度氧化焰烤花电窑",
+      "priority": 19,
+      "equiv_group": "kiln-overglaze",
+      "eff_start": "2026-01-01T00:00:00Z",
+      "eff_end": "2027-01-01T00:00:00Z"
+    }
+  ],
+  "items": [
+    {
+      "item_id": "KLN-401",
+      "title": "东窑区 1310度还原焰电窑位 0.8方",
+      "zone": "还原焰",
+      "code": "EAST-R1310",
+      "tags": [
+        "1310度还原焰电窑位",
+        "青瓷",
+        "高温",
+        "试烧"
+      ],
+      "base_metric": 1312.0,
+      "base_score": 0.92,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "KLN-402",
+      "title": "西窑区 780度氧化焰烤花电窑 0.5方",
+      "zone": "氧化焰",
+      "code": "WEST-O780",
+      "tags": [
+        "780度氧化焰烤花电窑",
+        "烤花",
+        "彩瓷",
+        "试烧"
+      ],
+      "base_metric": 782.0,
+      "base_score": 0.87,
+      "exposure_pos": 2,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "KLN-403",
+      "title": "北窑区 1280度中性焰试釉小窑 0.3方",
+      "zone": "中性焰",
+      "code": "NORTH-N1280",
+      "tags": [
+        "试釉",
+        "1280度",
+        "高温",
+        "快速升降温"
+      ],
+      "base_metric": 1280.0,
+      "base_score": 0.84,
+      "exposure_pos": 3,
+      "is_new": true,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "KLN-404",
+      "title": "东窑区 1310度还原焰电窑位 炉丝检修停炉",
+      "zone": "还原焰",
+      "code": "EAST-R-STOP",
+      "tags": [
+        "1310度还原焰电窑位",
+        "高温",
+        "检修"
+      ],
+      "base_metric": 1315.0,
+      "base_score": 0.96,
+      "exposure_pos": 1,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    },
+    {
+      "item_id": "KLN-405",
+      "title": "南窑区 1310度还原焰电窑位 1.2方拼窑",
+      "zone": "还原焰",
+      "code": "SOUTH-R1310",
+      "tags": [
+        "1310度还原焰电窑位",
+        "青瓷",
+        "拼窑",
+        "高温"
+      ],
+      "base_metric": 1309.0,
+      "base_score": 0.86,
+      "exposure_pos": 4,
+      "is_new": false,
+      "window_start": "2026-01-01T00:00:00Z",
+      "window_end": "2027-06-01T00:00:00Z"
+    }
+  ],
+  "restrictions": [
+    {
+      "item_id": "KLN-404",
+      "reason": "HEATER_COIL_MAINTENANCE",
+      "win_start": "2026-01-01T00:00:00Z",
+      "win_end": "2027-01-01T00:00:00Z",
+      "suspended": true
+    }
+  ],
+  "telemetry": [
+    {
+      "item_id": "KLN-401",
+      "value": 1311.5,
+      "unit": "degC",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-01T05:00:00Z",
+      "ingested_at": "2026-12-01T05:03:00Z"
+    },
+    {
+      "item_id": "KLN-405",
+      "value": 1308.0,
+      "unit": "degC",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-01T06:00:00Z",
+      "ingested_at": "2026-12-01T06:04:00Z"
+    },
+    {
+      "item_id": "KLN-401",
+      "value": 1410.0,
+      "unit": "degC",
+      "schema_ver": "v2",
+      "sampled_at": "2026-12-02T17:00:00Z",
+      "ingested_at": "2026-12-02T17:05:00Z"
+    }
+  ],
+  "queries": {
+    "normal": {
+      "text": "青瓷高火炉 试烧",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": "还原焰"
+    },
+    "dirty": {
+      "text": "青瓷高火炉́ １３１０度",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    },
+    "zero": {
+      "text": "炼钢高炉铁水包调度",
+      "at": "2026-12-02T10:00:00Z",
+      "zone": ""
+    }
+  }
+}

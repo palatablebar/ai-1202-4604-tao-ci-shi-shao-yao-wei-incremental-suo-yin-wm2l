@@ -1,0 +1,68 @@
+{
+  "service": "kilnslot",
+  "title": "陶瓷试烧窑位增量索引",
+  "actor": "产区共享窑炉排窑师",
+  "mode": "staging",
+  "http": {
+    "host": "0.0.0.0",
+    "port": 18243,
+    "endpoint": "/api/v1/kilns"
+  },
+  "storage": {
+    "engine": "sqlite3-wal",
+    "env_var": "KILNSLOT_DB_PATH",
+    "default_path": "data/kilnslot_ledger.sqlite3"
+  },
+  "domain_schema": {
+    "zone_field": "atmosphere_type",
+    "metric_name": "peak_temp_c",
+    "metric_unit": "degC",
+    "alt_unit": "K_offset",
+    "alt_scale": 1.0,
+    "result_field": "available_kilns"
+  },
+  "modules": [
+    {
+      "id": "M1",
+      "package": "glaze_terms",
+      "title": "釉料气氛词条归一",
+      "entry": "lexicon"
+    },
+    {
+      "id": "M2",
+      "package": "kiln_editions",
+      "title": "窑位排期增量与回滚",
+      "entry": "stage/publish/restore"
+    },
+    {
+      "id": "M3",
+      "package": "firing_guard",
+      "title": "停炉检修与温区准入",
+      "entry": "restrictions"
+    },
+    {
+      "id": "M4",
+      "package": "slot_locator",
+      "title": "窑位倒排与温区召回",
+      "entry": "kilns"
+    },
+    {
+      "id": "M5",
+      "package": "thermo_readings",
+      "title": "热电偶双时点实测",
+      "entry": "telemetry"
+    },
+    {
+      "id": "M6",
+      "package": "batch_arranger",
+      "title": "试烧窑位择优排序",
+      "entry": "kilns"
+    },
+    {
+      "id": "M7",
+      "package": "kiln_journal",
+      "title": "排窑回执与版本审计",
+      "entry": "receipt/feedback"
+    }
+  ]
+}
